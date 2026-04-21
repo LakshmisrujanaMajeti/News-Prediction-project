@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ML Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: white;
+            margin: 0;
+            animation: fadeIn 1s ease-in;
+            transition: 0.3s;
+        }
+
+        body.light {
+            background: #f4f4f4;
+            color: black;
+        }
+
+        h1 {
+            margin-top: 20px;
+        }
+
+        .container {
+            width: 90%;
+            margin: auto;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            width: 80%;
+            margin: auto;
+        }
+
+        .small-card {
+            background: white;
+            color: black;
+            padding: 15px;
+            border-radius: 12px;
+            font-weight: bold;
+            box-shadow: 0px 10px 25px rgba(0,0,0,0.3);
+            transition: 0.3s;
+        }
+
+        .small-card:hover {
+            transform: scale(1.05);
+        }
+
+        .card {
+            background: white;
+            color: black;
+            width: 60%;
+            margin: 20px auto;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0px 10px 25px rgba(0,0,0,0.3);
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: scale(1.02);
+        }
+
+        canvas {
+            max-width: 400px;
+            margin: auto;
+        }
+
+        table {
+            margin: auto;
+            border-collapse: collapse;
+        }
+
+        td {
+            width: 90px;
+            height: 90px;
+            font-size: 20px;
+            font-weight: bold;
+            border: 2px solid black;
+        }
+
+        .tn { background: #2196f3; color: white; }
+        .fp { background: #f44336; color: white; }
+        .fn { background: #ff9800; color: white; }
+        .tp { background: #4caf50; color: white; }
+
+        button {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+
+<body>
+
+<button onclick="toggleTheme()">🌙 / ☀️</button>
+
+<h1>📊 Fake News ML Dashboard</h1>
+
+<div class="container">
+
+    <!-- METRICS -->
+    <div class="grid">
+        <div class="small-card">Accuracy<br>{{ accuracy }}</div>
+        <div class="small-card">Precision<br>{{ precision }}</div>
+        <div class="small-card">Recall<br>{{ recall }}</div>
+        <div class="small-card">F1 Score<br>{{ f1 }}</div>
+    </div>
+
+    <!-- ACCURACY GRAPH -->
+    <div class="card">
+        <h2>📈 Accuracy Graph</h2>
+        <canvas id="accChart"></canvas>
+    </div>
+
+    <script>
+        var ctx = document.getElementById('accChart');
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Accuracy'],
+                datasets: [{
+                    label: 'Model Performance',
+                    data: [acc],
+                    backgroundColor: '#22c55e'
+                }]
+            }
+        });
+
+        function toggleTheme() {
+            document.body.classList.toggle("light");
+        }
+    </script>
+
+    <!-- CONFUSION MATRIX -->
+    <div class="card">
+        <h2>🧠 Confusion Matrix</h2>
+
+        <table>
+            <tr>
+                <td class="tn">{{ cm[0][0] }}</td>
+                <td class="fp">{{ cm[0][1] }}</td>
+            </tr>
+            <tr>
+                <td class="fn">{{ cm[1][0] }}</td>
+                <td class="tp">{{ cm[1][1] }}</td>
+            </tr>
+        </table>
+
+        <p><b>TN | FP</b> <br> <b>FN | TP</b></p>
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,63 @@
+@echo off
+echo ============================================
+echo Pushing Fake News Detection Project to GitHub
+echo ============================================
+
+REM Check if git is installed
+where git >nul 2>nul
+if errorlevel 1 (
+    echo Git is not installed. Please install Git first.
+    echo Download from: https://git-scm.com/downloads
+    pause
+    exit /b 1
+)
+
+REM Initialize git repository
+echo Initializing git repository...
+git init
+
+REM Configure git
+git config user.name "LakshmisrujanaMajeti"
+git config user.email "your-email@example.com"
+
+REM Add all files
+echo Adding files to repository...
+git add .
+
+REM Create initial commit
+echo Creating initial commit...
+git commit -m "Initial commit: Fake News Detection Project with AI, ML, Voice Input, and Image Upload"
+
+REM Add remote repository
+echo Adding remote repository...
+git remote add origin https://github.com/LakshmisrujanaMajeti/News-Prediction-project.git
+
+REM Push to GitHub
+echo Pushing to GitHub...
+git push -u origin master
+
+if errorlevel 1 (
+    echo.
+    echo If you get authentication error, try:
+    echo 1. Generate GitHub token: https://github.com/settings/tokens
+    echo 2. Use: git push https://YOUR_TOKEN@github.com/LakshmisrujanaMajeti/News-Prediction-project.git
+    echo.
+    echo OR use GitHub Desktop: https://desktop.github.com/
+)
+
+echo.
+echo ============================================
+echo Project ready for GitHub!
+echo ============================================
+echo.
+echo Manual steps if automatic push fails:
+echo 1. Open GitHub Desktop or Git Bash
+echo 2. Navigate to: %cd%
+echo 3. Run these commands:
+echo    git init
+echo    git add .
+echo    git commit -m "Initial commit"
+echo    git remote add origin https://github.com/LakshmisrujanaMajeti/News-Prediction-project.git
+echo    git push -u origin master
+echo.
+pause

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Fake News Detection AI</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI';
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    color: white;
+}
+
+/* NAVBAR */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 30px;
+    background: #111827;
+}
+
+.logout-btn {
+    background: red;
+    border: none;
+    padding: 8px;
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+/* CARD */
+.card {
+    background: white;
+    color: black;
+    padding: 20px;
+    margin: 20px auto;
+    width: 80%;
+    max-width: 800px;
+    border-radius: 10px;
+    box-shadow: 0px 10px 25px rgba(0,0,0,0.3);
+    transition: transform 0.2s;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+
+/* RESULT STYLES */
+.result-container {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 20px;
+    margin: 15px 0;
+    border-left: 5px solid #007bff;
+}
+
+.status-real { color: #28a745; font-weight: bold; font-size: 1.2em; }
+.status-fake { color: #dc3545; font-weight: bold; font-size: 1.2em; }
+.status-uncertain { color: #ffc107; font-weight: bold; font-size: 1.2em; }
+.status-possibly { color: #17a2b8; font-weight: bold; font-size: 1.2em; }
+
+.accuracy-bar {
+    width: 100%;
+    height: 25px;
+    background: #e9ecef;
+    border-radius: 15px;
+    overflow: hidden;
+    margin: 10px 0;
+    position: relative;
+}
+
+.real-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #28a745, #20c997);
+    float: left;
+    transition: width 0.5s ease;
+}
+
+.fake-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #dc3545, #e74c3c);
+    float: right;
+    transition: width 0.5s ease;
+}
+
+.percentage-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-weight: bold;
+    color: white;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+}
+
+/* VOICE INPUT STYLES */
+.voice-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 0;
+}
+
+.voice-btn {
+    background: #dc3545;
+    border: none;
+    padding: 12px;
+    color: white;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.3s;
+}
+
+.voice-btn:hover {
+    background: #c82333;
+    transform: scale(1.1);
+}
+
+.voice-btn.recording {
+    background: #28a745;
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+.voice-status {
+    font-style: italic;
+    color: #666;
+}
+
+textarea {
+    width: 100%;
+    height: 100px;
+    padding: 10px;
+    border: 2px solid #ddd;
+    border-radius: 5px;
+    font-family: inherit;
+}
+
+button {
+    margin-top: 10px;
+    padding: 10px 20px;
+    background: #2a5298;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+button:hover {
+    background: #1e3c72;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+    .navbar {
+        flex-direction: column;
+        text-align: center;
+    }
+    .card {
+        width: 90%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+    <h2>📰 Fake News AI</h2>
+    <div>
+        👤 {{ username }}
+        <a href="/logout"><button class="logout-btn">Logout</button></a>
+    </div>
+</div>
+
+<!-- TEXT INPUT WITH VOICE -->
+<div class="card">
+    <h3>🎤 Enter News (Text or Voice)</h3>
+
+    <form method="POST" action="/detect" id="newsForm">
+        <textarea name="news" id="newsText" placeholder="Paste news here or use voice input..."></textarea>
+        
+        <!-- Voice Input Section -->
+        <div class="voice-container">
+            <button type="button" id="voiceBtn" class="voice-btn" title="Click to start voice input">🎤</button>
+            <span id="voiceStatus" class="voice-status">Click microphone to start voice input</span>
+        </div>
+        
+        <input type="hidden" name="voice_text" id="voiceText">
+        <button type="submit">🔍 Check News</button>
+    </form>
+
+    <!-- ENHANCED RESULT DISPLAY -->
+    {% if result_data %}
+    <div class="result-container">
+        <h3>📊 Analysis Result</h3>
+        
+        <div class="status-display">
+            {% if "Real" in result_data.status %}
+                <div class="status-real">✅ {{ result_data.status }}</div>
+            {% elif "Fake" in result_data.status %}
+                <div class="status-fake">❌ {{ result_data.status }}</div>
+            {% elif "Uncertain" in result_data.status %}
+                <div class="status-uncertain">⚠️ {{ result_data.status }}</div>
+            {% elif "Possibly" in result_data.status %}
+                <div class="status-possibly">🔍 {{ result_data.status }}</div>
+            {% else %}
+                <div style="color: #6c757d;">{{ result_data.status }}</div>
+            {% endif %}
+        </div>
+
+        <!-- Accuracy Bars -->
+        <div style="margin: 15px 0;">
+            <strong>Accuracy Analysis:</strong>
+            
+            <div style="margin: 10px 0;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>Real News: {{ result_data.real_percentage }}%</span>
+                    <span>Fake News: {{ result_data.fake_percentage }}%</span>
+                </div>
+                
+                <div class="accuracy-bar">
+                    <div class="real-bar" style="width: {{ result_data.real_percentage }}%;"></div>
+                    <div class="fake-bar" style="width: {{ result_data.fake_percentage }}%;"></div>
+                    <div class="percentage-text">{{ result_data.real_percentage }}% Real | {{ result_data.fake_percentage }}% Fake</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Info -->
+        <div style="background: #e9ecef; padding: 10px; border-radius: 5px; margin-top: 10px;">
+            <strong>Analysis Details:</strong><br>
+            <small>
+                • Confidence: {{ result_data.confidence }}%<br>
+                • Reason: {{ result_data.reason }}<br>
+                {% if result_data.max_similarity %}
+                • Similarity Score: {{ result_data.max_similarity }}<br>
+                {% endif %}
+                {% if result_data.articles_found %}
+                • Related Articles Found: {{ result_data.articles_found }}<br>
+                {% endif %}
+                {% if result_data.source_credibility %}
+                • Source Credibility: {{ result_data.source_credibility }}%<br>
+                {% endif %}
+                {% if result_data.trusted_sources_found %}
+                • Trusted Sources Found: {{ result_data.trusted_sources_found }}<br>
+                {% endif %}
+            </small>
+        </div>
+
+        <!-- Trusted Sources Found -->
+        {% if result_data.trusted_sources and result_data.trusted_sources|length > 0 %}
+        <div style="background: #d4edda; padding: 10px; border-radius: 5px; margin-top: 10px; border-left: 4px solid #28a745;">
+            <strong>✅ Trusted Sources Found:</strong><br>
+            <small>
+                {% for source in result_data.trusted_sources %}
+                • {{ source.name }}<br>
+                {% endfor %}
+            </small>
+        </div>
+        {% endif %}
+
+        <!-- All Sources -->
+        {% if result_data.all_sources and result_data.all_sources|length > 0 %}
+        <div style="background: #f8f9fa; padding: 10px; border-radius: 5px; margin-top: 10px;">
+            <strong>📰 Sources Found:</strong><br>
+            <small>
+                {% for source in result_data.all_sources %}
+                • {{ source }}<br>
+                {% endfor %}
+            </small>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- 🔥 SHOW LATEST NEWS -->
+{% if articles %}
+<div class="card">
+    <h3>📰 Latest Related News</h3>
+
+    <ul>
+        {% for a in articles %}
+            <li style="margin-bottom: 10px; padding: 5px; background: #f8f9fa; border-radius: 5px;">{{ a }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<!-- FILE UPLOAD -->
+<div class="card">
+    <h3>📁 Upload CSV File</h3>
+
+    <form method="POST" action="/detect" enctype="multipart/form-data">
+        <input type="file" name="file" accept=".csv">
+        <button type="submit">📤 Upload & Analyze</button>
+    </form>
+</div>
+
+<!-- BATCH RESULTS -->
+{% if file_results %}
+<div class="card">
+    <h3>📊 Batch Analysis Results</h3>
+
+    <table border="1" width="100%" style="border-collapse: collapse;">
+        <tr style="background: #f8f9fa;">
+            <th style="padding: 10px;">Text</th>
+            <th style="padding: 10px;">Status</th>
+            <th style="padding: 10px;">Real %</th>
+            <th style="padding: 10px;">Fake %</th>
+            <th style="padding: 10px;">Source Credibility</th>
+            <th style="padding: 10px;">Trusted Sources</th>
+        </tr>
+
+        {% for text, pred_data in file_results %}
+        <tr>
+            <td style="padding: 10px;">{{ text[:80] }}{% if text|length > 80 %}...{% endif %}</td>
+            <td style="padding: 10px;">
+                {% if "Real" in pred_data.status %}
+                    <span class="status-real">{{ pred_data.status }}</span>
+                {% elif "Fake" in pred_data.status %}
+                    <span class="status-fake">{{ pred_data.status }}</span>
+                {% elif "Uncertain" in pred_data.status %}
+                    <span class="status-uncertain">{{ pred_data.status }}</span>
+                {% else %}
+                    <span class="status-possibly">{{ pred_data.status }}</span>
+                {% endif %}
+            </td>
+            <td style="padding: 10px; text-align: center;">{{ pred_data.real_percentage }}%</td>
+            <td style="padding: 10px; text-align: center;">{{ pred_data.fake_percentage }}%</td>
+            <td style="padding: 10px; text-align: center;">{{ pred_data.source_credibility }}%</td>
+            <td style="padding: 10px; text-align: center;">{{ pred_data.trusted_sources_found }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+
+<!-- VOICE INPUT JAVASCRIPT -->
+<script>
+let recognition;
+let isRecording = false;
+
+// Check if browser supports speech recognition
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+    
+    const voiceBtn = document.getElementById('voiceBtn');
+    const voiceStatus = document.getElementById('voiceStatus');
+    const newsText = document.getElementById('newsText');
+    const voiceText = document.getElementById('voiceText');
+    
+    voiceBtn.addEventListener('click', function() {
+        if (!isRecording) {
+            startRecording();
+        } else {
+            stopRecording();
+        }
+    });
+    
+    function startRecording() {
+        recognition.start();
+        isRecording = true;
+        voiceBtn.classList.add('recording');
+        voiceBtn.innerHTML = '🛑';
+        voiceStatus.textContent = 'Listening... Click to stop';
+        voiceStatus.style.color = '#28a745';
+    }
+    
+    function stopRecording() {
+        recognition.stop();
+        isRecording = false;
+        voiceBtn.classList.remove('recording');
+        voiceBtn.innerHTML = '🎤';
+        voiceStatus.textContent = 'Click microphone to start voice input';
+        voiceStatus.style.color = '#666';
+    }
+    
+    recognition.onresult = function(event) {
+        let finalTranscript = '';
+        let interimTranscript = '';
+        
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+                finalTranscript += transcript;
+            } else {
+                interimTranscript += transcript;
+            }
+        }
+        
+        // Update the textarea with the transcribed text
+        newsText.value = finalTranscript + interimTranscript;
+        voiceText.value = finalTranscript + interimTranscript;
+    };
+    
+    recognition.onerror = function(event) {
+        console.error('Speech recognition error:', event.error);
+        voiceStatus.textContent = 'Error: ' + event.error;
+        voiceStatus.style.color = '#dc3545';
+        stopRecording();
+    };
+    
+    recognition.onend = function() {
+        stopRecording();
+    };
+    
+} else {
+    // Hide voice button if not supported
+    document.getElementById('voiceBtn').style.display = 'none';
+    document.getElementById('voiceStatus').textContent = 'Voice input not supported in this browser';
+    document.getElementById('voiceStatus').style.color = '#dc3545';
+}
+</script>
+
+</body>
+</html>

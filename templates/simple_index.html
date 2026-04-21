@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fake News Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 800px;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, #4f46e5, #7c3aed);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .input-section {
+            margin-bottom: 30px;
+        }
+        
+        .input-container {
+            position: relative;
+        }
+        
+        textarea {
+            width: 100%;
+            padding: 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 150px;
+            transition: border-color 0.3s;
+            padding-right: 60px;
+        }
+        
+        .voice-btn {
+            position: absolute;
+            right: 15px;
+            bottom: 15px;
+            background: #4f46e5;
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(79, 70, 229, 0.3);
+        }
+        
+        .voice-btn:hover {
+            transform: scale(1.1);
+            background: #4338ca;
+        }
+        
+        .voice-btn.recording {
+            background: #ef4444;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .upload-section {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 2px dashed #cbd5e1;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .upload-section:hover {
+            border-color: #4f46e5;
+            background: #f0f9ff;
+        }
+        
+        .upload-btn {
+            background: white;
+            color: #4f46e5;
+            border: 2px solid #4f46e5;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .upload-btn:hover {
+            background: #4f46e5;
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .file-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e0e7ff;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .file-info.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .image-preview {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 10px;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .image-preview.show {
+            display: block;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #4f46e5;
+        }
+        
+        .button {
+            background: linear-gradient(90deg, #4f46e5, #7c3aed);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.4);
+        }
+        
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .result-section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-card {
+            background: #f8fafc;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            border-left: 5px solid;
+        }
+        
+        .result-real {
+            border-left-color: #10b981;
+            background: linear-gradient(90deg, #f0fdf4, #dcfce7);
+        }
+        
+        .result-fake {
+            border-left-color: #ef4444;
+            background: linear-gradient(90deg, #fef2f2, #fee2e2);
+        }
+        
+        .result-unverified {
+            border-left-color: #f59e0b;
+            background: linear-gradient(90deg, #fffbeb, #fef3c7);
+        }
+        
+        .verdict {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+        
+        .score-bar {
+            height: 10px;
+            background: #e5e7eb;
+            border-radius: 5px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        
+        .score-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 1s ease;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-box {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #4f46e5;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6b7280;
+            margin-top: 5px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 30px;
+            display: none;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #e5e7eb;
+            border-top: 5px solid #4f46e5;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #fef2f2;
+            color: #dc2626;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .trusted-sources {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .source-tag {
+            background: #e0e7ff;
+            color: #4f46e5;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ TruthGuard</h1>
+            <p>AI-powered fake news detection in real-time</p>
+        </div>
+        
+        <div class="content">
+            <div class="input-section">
+                <h2 style="margin-bottom: 15px; color: #1f2937;">Verify News</h2>
+                
+                <div class="input-container">
+                    <textarea id="newsText" placeholder="Paste news text here or use voice input... Example: 'AP 10th results released'"></textarea>
+                    <button class="voice-btn" id="voiceBtn" title="Click to start voice input">
+                        🎤
+                    </button>
+                </div>
+                
+                <div class="upload-section">
+                    <p style="color: #6b7280; margin-bottom: 10px;">📸 Upload Image with Text</p>
+                    <input type="file" id="imageUpload" accept="image/*" style="display: none;">
+                    <label for="imageUpload" class="upload-btn">
+                        📁 Choose Image
+                    </label>
+                    <div class="file-info" id="fileInfo">
+                        <span id="fileName"></span>
+                        <button onclick="clearImage()" style="background: none; border: none; color: #ef4444; margin-left: 10px; cursor: pointer;">✕</button>
+                    </div>
+                    <img id="imagePreview" class="image-preview" alt="Image preview">
+                </div>
+                
+                <button class="button" onclick="verifyNews()" id="verifyBtn">
+                    🔍 Verify Now
+                </button>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing news with AI...</p>
+            </div>
+            
+            <div class="error" id="error">
+                <p id="errorText"></p>
+            </div>
+            
+            <div class="result-section" id="resultSection">
+                <h2 style="margin-bottom: 20px; color: #1f2937;">Analysis Result</h2>
+                <div class="result-card" id="resultCard">
+                    <div class="verdict" id="verdict"></div>
+                    <div class="score-bar">
+                        <div class="score-fill" id="scoreFill"></div>
+                    </div>
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <span id="scoreText" style="font-weight: 600; font-size: 1.2rem;"></span>
+                    </div>
+                    
+                    <div class="stats">
+                        <div class="stat-box">
+                            <div class="stat-value" id="mlScore">0%</div>
+                            <div class="stat-label">ML Score</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="similarityScore">0%</div>
+                            <div class="stat-label">Similarity</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="sourceScore">0%</div>
+                            <div class="stat-label">Sources</div>
+                        </div>
+                    </div>
+                    
+                    <p id="explanation" style="color: #4b5563; line-height: 1.6;"></p>
+                    
+                    <div style="margin-top: 20px;">
+                        <p style="font-weight: 600; margin-bottom: 10px;">📰 Articles Found: <span id="articlesCount">0</span></p>
+                        <div class="trusted-sources" id="trustedSources"></div>
+                    </div>
+                </div>
+                
+                <button class="button" onclick="resetForm()" style="background: #6b7280; margin-top: 20px;">
+                    🔄 Check Another
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Voice recognition
+        let recognition = null;
+        let isRecording = false;
+        
+        // Check if browser supports speech recognition
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+            
+            recognition.onresult = function(event) {
+                let finalTranscript = '';
+                let interimTranscript = '';
+                
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+                
+                document.getElementById('newsText').value = finalTranscript + interimTranscript;
+            };
+            
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error:', event.error);
+                stopRecording();
+                showError('Voice recognition error: ' + event.error);
+            };
+            
+            recognition.onend = function() {
+                stopRecording();
+            };
+        } else {
+            document.getElementById('voiceBtn').style.display = 'none';
+        }
+        
+        function toggleRecording() {
+            if (!recognition) {
+                showError('Voice recognition not supported in your browser');
+                return;
+            }
+            
+            if (!isRecording) {
+                startRecording();
+            } else {
+                stopRecording();
+            }
+        }
+        
+        function startRecording() {
+            recognition.start();
+            isRecording = true;
+            document.getElementById('voiceBtn').classList.add('recording');
+            document.getElementById('voiceBtn').innerHTML = '🛑';
+            document.getElementById('voiceBtn').title = 'Click to stop recording';
+        }
+        
+        function stopRecording() {
+            if (recognition) {
+                recognition.stop();
+            }
+            isRecording = false;
+            document.getElementById('voiceBtn').classList.remove('recording');
+            document.getElementById('voiceBtn').innerHTML = '🎤';
+            document.getElementById('voiceBtn').title = 'Click to start voice input';
+        }
+        
+        // Image upload
+        let currentImageData = '';
+        
+        document.getElementById('imageUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // Check if it's an image
+                if (!file.type.startsWith('image/')) {
+                    showError('Please select an image file');
+                    return;
+                }
+                
+                // Check file size (max 5MB)
+                if (file.size > 5 * 1024 * 1024) {
+                    showError('Image too large. Maximum size is 5MB.');
+                    return;
+                }
+                
+                // Show file info
+                document.getElementById('fileName').textContent = file.name + ` (${(file.size/1024).toFixed(1)} KB)`;
+                document.getElementById('fileInfo').classList.add('show');
+                
+                // Preview image
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('imagePreview');
+                    preview.src = e.target.result;
+                    preview.classList.add('show');
+                    
+                    // Store image data for sending to server
+                    currentImageData = e.target.result;
+                    
+                    // If OCR is available on server, we'll send the image
+                    // Otherwise, prompt user to enter text
+                    const textarea = document.getElementById('newsText');
+                    if (textarea.value.trim() === '') {
+                        textarea.value = "Image uploaded. Click 'Verify Now' to extract and analyze text.";
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        function clearImage() {
+            document.getElementById('imageUpload').value = '';
+            document.getElementById('fileInfo').classList.remove('show');
+            document.getElementById('imagePreview').classList.remove('show');
+            document.getElementById('imagePreview').src = '';
+            currentImageData = '';
+        }
+        
+        async function verifyNews() {
+            const text = document.getElementById('newsText').value.trim();
+            if (!text && !currentImageData) {
+                showError('Please enter news text or upload an image');
+                return;
+            }
+            
+            // Show loading, hide others
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('verifyBtn').disabled = true;
+            
+            try {
+                const requestData = { text: text };
+                
+                // If image is uploaded, send it too
+                if (currentImageData) {
+                    requestData.image = currentImageData;
+                }
+                
+                const response = await fetch('/check', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    displayResult(result);
+                } else {
+                    showError(result.error || 'Verification failed');
+                }
+            } catch (error) {
+                showError('Network error. Please try again.');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('verifyBtn').disabled = false;
+            }
+        }
+        
+        function displayResult(result) {
+            // Set verdict and color
+            const verdict = result.verdict;
+            const confidence = result.confidence * 100;
+            
+            document.getElementById('verdict').textContent = verdict;
+            document.getElementById('scoreText').textContent = `${confidence.toFixed(1)}% Confidence`;
+            document.getElementById('scoreFill').style.width = `${confidence}%`;
+            
+            // Set card color based on verdict
+            const card = document.getElementById('resultCard');
+            card.className = 'result-card';
+            if (verdict === 'REAL NEWS') {
+                card.classList.add('result-real');
+                document.getElementById('scoreFill').style.background = 'linear-gradient(90deg, #10b981, #34d399)';
+            } else if (verdict === 'FAKE NEWS') {
+                card.classList.add('result-fake');
+                document.getElementById('scoreFill').style.background = 'linear-gradient(90deg, #ef4444, #f87171)';
+            } else {
+                card.classList.add('result-unverified');
+                document.getElementById('scoreFill').style.background = 'linear-gradient(90deg, #f59e0b, #fbbf24)';
+            }
+            
+            // Set scores
+            document.getElementById('mlScore').textContent = `${(result.ml_score * 100).toFixed(1)}%`;
+            document.getElementById('similarityScore').textContent = `${(result.similarity * 100).toFixed(1)}%`;
+            document.getElementById('sourceScore').textContent = `${(result.source_score * 100).toFixed(1)}%`;
+            
+            // Set explanation
+            document.getElementById('explanation').textContent = result.explanation;
+            
+            // Set articles count
+            document.getElementById('articlesCount').textContent = result.articles_found;
+            
+            // Set trusted sources
+            const sourcesDiv = document.getElementById('trustedSources');
+            sourcesDiv.innerHTML = '';
+            if (result.trusted_sources && result.trusted_sources.length > 0) {
+                result.trusted_sources.forEach(source => {
+                    const tag = document.createElement('span');
+                    tag.className = 'source-tag';
+                    tag.textContent = source;
+                    sourcesDiv.appendChild(tag);
+                });
+            } else {
+                sourcesDiv.innerHTML = '<span class="source-tag">No trusted sources found</span>';
+            }
+            
+            // Show result section
+            document.getElementById('resultSection').style.display = 'block';
+        }
+        
+        function showError(message) {
+            document.getElementById('errorText').textContent = message;
+            document.getElementById('error').style.display = 'block';
+        }
+        
+        function resetForm() {
+            document.getElementById('newsText').value = '';
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+        }
+        
+        // Allow Enter key to submit
+        document.getElementById('newsText').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                verifyNews();
+            }
+        });
+        
+        // Connect voice button
+        document.getElementById('voiceBtn').addEventListener('click', toggleRecording);
+    </script>
+</body>
+</html>
